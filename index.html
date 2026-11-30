@@ -1,0 +1,1206 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#101719">
+<title>CITY ESCAPE</title>
+
+<style>
+* { box-sizing:border-box; }
+html,body {
+  margin:0; padding:0; width:100%; height:100%;
+  overflow:hidden; background:#101719;
+  font-family:Arial, sans-serif;
+  touch-action:none; user-select:none;
+  -webkit-user-select:none;
+}
+canvas {
+  display:block; width:100%; height:100%;
+  touch-action:none;
+}
+#hud {
+  position:fixed; top:env(safe-area-inset-top,8px);
+  left:0; right:0; padding:12px;
+  display:flex; justify-content:space-between;
+  align-items:flex-start; pointer-events:none;
+  color:white; z-index:3;
+}
+.panel {
+  background:rgba(10,17,20,.83);
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:12px; padding:10px 13px;
+  box-shadow:0 3px 12px #0005;
+}
+#brand { font-size:15px; font-weight:900; letter-spacing:2px; }
+#subtitle { font-size:9px; color:#9cabb0; margin-top:3px; }
+#stats { text-align:right; min-width:125px; }
+#money { color:#73ed9c; font-weight:bold; font-size:17px; }
+#speed { font-size:12px; color:#dce5e7; margin-top:4px; }
+#stars { font-size:21px; letter-spacing:2px; margin-top:4px; }
+#message {
+  position:fixed; z-index:4; top:19%;
+  left:50%; transform:translateX(-50%);
+  color:white; font-size:14px; font-weight:bold;
+  background:#101719dc; border:1px solid #ffffff35;
+  border-radius:9px; padding:10px 17px;
+  text-align:center; opacity:0;
+  transition:opacity .2s; pointer-events:none;
+  white-space:nowrap;
+}
+#controls {
+  position:fixed; left:0; right:0; bottom:0;
+  padding:12px 18px calc(16px + env(safe-area-inset-bottom,0px));
+  display:flex; justify-content:space-between;
+  align-items:flex-end; z-index:5;
+  pointer-events:none;
+}
+.control-group {
+  display:flex; gap:10px; align-items:flex-end;
+  pointer-events:auto;
+}
+.ctrl {
+  width:65px; height:65px; border-radius:50%;
+  background:rgba(20,29,32,.84);
+  border:2px solid #ffffff55; color:white;
+  font-size:23px; font-weight:bold;
+  display:flex; justify-content:center; align-items:center;
+  touch-action:none; -webkit-tap-highlight-color:transparent;
+}
+.ctrl:active,.ctrl.active { background:#328a72; }
+.ctrl.small { width:53px; height:53px; font-size:13px; }
+.ctrl.gas { background:rgba(30,126,81,.9); }
+.ctrl.brake { background:rgba(140,53,49,.9); }
+#centerControls {
+  display:flex; flex-direction:column;
+  align-items:center; gap:8px; pointer-events:auto;
+}
+#enterBtn {
+  display:none; border:1px solid #fff8;
+  background:#d7a93c; color:#151515;
+  font-weight:bold; padding:11px 17px;
+  border-radius:9px; font-size:12px;
+}
+#mapBtn {
+  pointer-events:auto; border:1px solid #fff6;
+  color:white; background:#101719d9;
+  padding:9px 11px; border-radius:9px;
+  font-size:11px; font-weight:bold;
+}
+#minimap {
+  position:fixed; right:12px; top:112px;
+  width:116px; height:116px;
+  border:2px solid #ffffff80; border-radius:9px;
+  z-index:3; background:#18211d;
+}
+#startScreen {
+  position:fixed; inset:0; z-index:10;
+  background:linear-gradient(130deg,#101719f5,#101719e8),
+    radial-gradient(circle at center,#28594c,#101719);
+  display:flex; align-items:center; justify-content:center;
+  padding:24px; color:white; text-align:center;
+}
+.startbox { max-width:420px; width:100%; }
+.logo {
+  font-size:clamp(36px,10vw,65px);
+  font-weight:1000; letter-spacing:3px;
+  text-shadow:4px 5px #236b51;
+}
+.tagline { color:#b5c7c0; letter-spacing:3px; font-size:11px; margin:10px 0 30px; }
+.preview {
+  border:1px solid #ffffff30; border-radius:13px;
+  padding:17px; background:#ffffff0b;
+  margin-bottom:20px; text-align:left;
+  line-height:1.65; font-size:13px; color:#dbe4df;
+}
+#startBtn {
+  width:100%; border:0; border-radius:10px;
+  background:#39b77c; color:#07140e;
+  font-size:17px; font-weight:900;
+  padding:17px; letter-spacing:1px;
+}
+#help { color:#9aaba3; font-size:11px; line-height:1.6; margin-top:17px; }
+#pauseBtn {
+  position:fixed; left:12px; top:112px; z-index:4;
+  background:#101719d9; color:white;
+  border:1px solid #ffffff55; border-radius:8px;
+  padding:9px 12px; font-weight:bold;
+}
+#gameOver {
+  display:none; position:fixed; inset:0; z-index:9;
+  background:#07100ee8; color:white;
+  align-items:center; justify-content:center;
+  text-align:center; padding:25px;
+}
+#gameOver button {
+  padding:14px 25px; border:0; border-radius:9px;
+  background:#39b77c; font-weight:bold; font-size:16px;
+}
+@media (min-width:800px) {
+  .ctrl { width:72px; height:72px; }
+  #minimap { width:150px; height:150px; }
+}
+</style>
+</head>
+
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div class="panel">
+    <div id="brand">CITY ESCAPE</div>
+    <div id="subtitle">OPEN WORLD // POLICE PURSUIT</div>
+    <div id="mission" style="font-size:10px;color:#e5c66c;margin-top:7px">FIND A VEHICLE</div>
+  </div>
+  <div class="panel" id="stats">
+    <div id="money">$0</div>
+    <div id="speed">0 MPH</div>
+    <div id="stars">☆☆☆☆☆</div>
+  </div>
+</div>
+
+<canvas id="minimap" width="180" height="180"></canvas>
+<button id="pauseBtn">Ⅱ</button>
+<div id="message"></div>
+
+<div id="controls">
+  <div class="control-group">
+    <button class="ctrl" id="left">◀</button>
+    <button class="ctrl" id="right">▶</button>
+  </div>
+
+  <div id="centerControls">
+    <button id="enterBtn">ENTER VEHICLE</button>
+    <button class="ctrl small" id="handbrake">DRIFT</button>
+  </div>
+
+  <div class="control-group">
+    <button class="ctrl brake" id="brake">▼</button>
+    <button class="ctrl gas" id="gas">▲</button>
+  </div>
+</div>
+
+<div id="startScreen">
+  <div class="startbox">
+    <div class="logo">CITY<br>ESCAPE</div>
+    <div class="tagline">STEAL THE CAR. LOSE THE COPS.</div>
+    <div class="preview">
+      <b style="color:#5de5a2">YOUR OBJECTIVE</b><br>
+      Explore a massive city, find a vehicle, and get away from the police.<br><br>
+      🚘 Steal cars and explore the city<br>
+      🚔 Survive increasingly difficult pursuits<br>
+      ⭐ Increase your wanted level<br>
+      💵 Collect cash around the city<br>
+      🏙️ Discover different neighborhoods
+    </div>
+    <button id="startBtn">START GAME</button>
+    <div id="help">
+      MOBILE: Use the steering buttons, gas and brake.<br>
+      DESKTOP: WASD or arrow keys to drive.<br>
+      Get close to a parked car and press ENTER VEHICLE.
+    </div>
+  </div>
+</div>
+
+<div id="gameOver">
+  <div>
+    <h1>BUSTED!</h1>
+    <p>The police caught you.</p>
+    <p id="finalScore"></p>
+    <button id="restartBtn">TRY AGAIN</button>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+// ============================================
+// CITY ESCAPE - SINGLE FILE GAME
+// ============================================
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const mini = document.getElementById("minimap");
+const mctx = mini.getContext("2d");
+
+let W=0,H=0,DPR=1;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=innerWidth; H=innerHeight;
+  canvas.width=Math.floor(W*DPR);
+  canvas.height=Math.floor(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener("resize",resize);
+resize();
+
+const WORLD=5000;
+const BLOCK=500;
+const ROAD=116;
+const TAU=Math.PI*2;
+
+let running=false,paused=false,dead=false;
+let last=0,elapsed=0;
+let money=0;
+let wanted=0;
+let wantedHeat=0;
+let hiddenTime=0;
+let camera={x:0,y:0};
+let screenShake=0;
+let messageTimer=0;
+let cashItems=[];
+let buildings=[];
+let parked=[];
+let police=[];
+let roadblocks=[];
+let particles=[];
+
+const keys={};
+const touch={left:false,right:false,gas:false,brake:false,handbrake:false};
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function rand(a,b){return a+Math.random()*(b-a);}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function angleDiff(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b));}
+
+function seeded(x,y){
+  let n=Math.sin(x*127.1+y*311.7)*43758.5453;
+  return n-Math.floor(n);
+}
+
+const player={
+  x:130,y:145,angle:Math.PI/2,
+  speed:0,health:100,
+  inCar:false,
+  color:"#d6d9dc",
+  radius:13
+};
+
+const carColors=[
+ "#d84d43","#e1b73e","#477eb6","#c6c8c9",
+ "#499b70","#8d67a5","#e4e4dc","#222a31",
+ "#d98242","#a9b3bc"
+];
+
+// ============================================
+// CITY GENERATION
+// ============================================
+
+function generateCity(){
+  buildings=[];
+  parked=[];
+  cashItems=[];
+
+  for(let gx=0;gx<WORLD/BLOCK;gx++){
+    for(let gy=0;gy<WORLD/BLOCK;gy++){
+      let bx=gx*BLOCK;
+      let by=gy*BLOCK;
+
+      // Buildings sit inside city blocks.
+      const count=3+Math.floor(seeded(gx+5,gy+9)*3);
+
+      for(let i=0;i<count;i++){
+        let r=seeded(gx*8+i,gy*8+i+2);
+        let bw=90+r*100;
+        let bh=85+seeded(gx+i+4,gy+i+7)*125;
+
+        let x=bx+145+seeded(gx+i+3,gy+i+8)*(BLOCK-145-bw);
+        let y=by+140+seeded(gx+i+10,gy+i+11)*(BLOCK-140-bh);
+
+        // Leave room for parks and sidewalks.
+        buildings.push({
+          x,y,w:bw,h:bh,
+          color:["#747d77","#85867d","#69777b","#8d8173","#626e70"][Math.floor(r*5)],
+          roof:["#4d5655","#606563","#72706a"][Math.floor(r*3)],
+          seed:r
+        });
+      }
+
+      // Cash pickups.
+      if(seeded(gx+20,gy+30)>.23){
+        cashItems.push({
+          x:bx+180+seeded(gx+9,gy+5)*250,
+          y:by+180+seeded(gx+5,gy+11)*250,
+          taken:false
+        });
+      }
+
+      // Parked cars near roads.
+      if(gx>0 && gx<WORLD/BLOCK-1){
+        parked.push({
+          x:bx+ROAD/2+24,
+          y:by+175+seeded(gx,gy)*220,
+          angle:0,
+          color:carColors[Math.floor(seeded(gx+3,gy+2)*carColors.length)],
+          occupied:false,
+          w:29,h:48
+        });
+      }
+
+      if(gy>0 && gy<WORLD/BLOCK-1){
+        parked.push({
+          x:bx+180+seeded(gx+10,gy+2)*220,
+          y:by+ROAD/2+24,
+          angle:Math.PI/2,
+          color:carColors[Math.floor(seeded(gx+7,gy+9)*carColors.length)],
+          occupied:false,
+          w:29,h:48
+        });
+      }
+    }
+  }
+}
+
+// ============================================
+// RESET AND GAME START
+// ============================================
+
+function reset(){
+  money=0;
+  wanted=0;
+  wantedHeat=0;
+  hiddenTime=0;
+  elapsed=0;
+  dead=false;
+  paused=false;
+  police=[];
+  roadblocks=[];
+  particles=[];
+  screenShake=0;
+
+  player.x=130;
+  player.y=145;
+  player.angle=Math.PI/2;
+  player.speed=0;
+  player.health=100;
+  player.inCar=false;
+
+  generateCity();
+  updateHUD();
+}
+
+function startGame(){
+  reset();
+  running=true;
+  document.getElementById("startScreen").style.display="none";
+  say("Find a parked car and steal it!");
+}
+
+document.getElementById("startBtn").onclick=startGame;
+document.getElementById("restartBtn").onclick=()=>{
+  document.getElementById("gameOver").style.display="none";
+  startGame();
+};
+
+// ============================================
+// MESSAGE SYSTEM
+// ============================================
+
+function say(txt){
+  const el=document.getElementById("message");
+  el.textContent=txt;
+  el.style.opacity=1;
+  messageTimer=2.3;
+}
+
+// ============================================
+// INPUT CONTROLS
+// ============================================
+
+function bindButton(id,name){
+  const el=document.getElementById(id);
+
+  el.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    touch[name]=true;
+    el.classList.add("active");
+    try{el.setPointerCapture(e.pointerId);}catch(err){}
+  });
+
+  function release(e){
+    touch[name]=false;
+    el.classList.remove("active");
+  }
+  el.addEventListener("pointerup",release);
+  el.addEventListener("pointercancel",release);
+  el.addEventListener("lostpointercapture",release);
+}
+
+bindButton("left","left");
+bindButton("right","right");
+bindButton("gas","gas");
+bindButton("brake","brake");
+bindButton("handbrake","handbrake");
+
+window.addEventListener("keydown",e=>{
+  keys[e.key.toLowerCase()]=true;
+  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
+  if(e.key.toLowerCase()==="e")enterVehicle();
+  if(e.key.toLowerCase()==="p")togglePause();
+});
+window.addEventListener("keyup",e=>{
+  keys[e.key.toLowerCase()]=false;
+});
+
+function down(name){
+  return touch[name] ||
+    (name==="gas"&&(keys.w||keys.arrowup)) ||
+    (name==="brake"&&(keys.s||keys.arrowdown)) ||
+    (name==="left"&&(keys.a||keys.arrowleft)) ||
+    (name==="right"&&(keys.d||keys.arrowright)) ||
+    (name==="handbrake"&&keys[" "]);
+}
+
+// ============================================
+// VEHICLE SYSTEM
+// ============================================
+
+function nearestCar(){
+  let nearest=null,best=85;
+  for(const c of parked){
+    if(c.occupied)continue;
+    let d=dist(player,c);
+    if(d<best){best=d;nearest=c;}
+  }
+  return nearest;
+}
+
+function enterVehicle(){
+  if(!running||paused||dead)return;
+
+  if(player.inCar){
+    exitVehicle();
+    return;
+  }
+
+  let c=nearestCar();
+  if(!c){
+    say("No vehicle nearby!");
+    return;
+  }
+
+  player.x=c.x;
+  player.y=c.y;
+  player.angle=c.angle;
+  player.speed=0;
+  player.inCar=true;
+  c.occupied=true;
+  player.health=100;
+
+  wanted=Math.max(1,wanted);
+  wantedHeat=12;
+  hiddenTime=0;
+
+  say("VEHICLE STOLEN! POLICE ALERT!");
+  updateHUD();
+}
+
+function exitVehicle(){
+  if(!player.inCar)return;
+
+  if(Math.abs(player.speed)>1.4){
+    say("Slow down before exiting!");
+    return;
+  }
+
+  player.inCar=false;
+  player.speed=0;
+
+  // Put the player beside the car.
+  player.x+=Math.cos(player.angle+Math.PI/2)*43;
+  player.y+=Math.sin(player.angle+Math.PI/2)*43;
+
+  say("Vehicle exited.");
+}
+
+document.getElementById("enterBtn").onclick=enterVehicle;
+
+function updateVehicle(dt){
+  if(!player.inCar){
+    let mx=0,my=0;
+    if(down("gas"))my-=1;
+    if(down("brake"))my+=1;
+    if(down("left"))mx-=1;
+    if(down("right"))mx+=1;
+
+    if(mx||my){
+      let a=Math.atan2(my,mx);
+      player.angle=a;
+      let nx=player.x+mx*145*dt;
+      let ny=player.y+my*145*dt;
+      if(!collides(nx,ny,10)){
+        player.x=nx;player.y=ny;
+      }
+    }
+    return;
+  }
+
+  const gas=down("gas");
+  const brake=down("brake");
+  const left=down("left");
+  const right=down("right");
+  const drift=down("handbrake");
+
+  if(gas)player.speed+=235*dt;
+  if(brake)player.speed-=320*dt;
+
+  player.speed*=Math.pow(drift?.982:.991,dt*60);
+
+  if(!gas&&!brake)player.speed*=Math.pow(.986,dt*60);
+
+  player.speed=clamp(player.speed,-105,330);
+
+  let steer=(left?-1:0)+(right?1:0);
+  let steerPower=Math.min(1,Math.abs(player.speed)/75);
+
+  if(drift)steerPower*=1.55;
+
+  player.angle+=steer*steerPower*2.45*dt*
+    (player.speed>=0?1:-1);
+
+  const nx=player.x+Math.cos(player.angle)*player.speed*dt;
+  const ny=player.y+Math.sin(player.angle)*player.speed*dt;
+
+  if(collides(nx,ny,14)){
+    player.speed*=-.24;
+    player.health-=Math.max(1,Math.abs(player.speed)*.035);
+    screenShake=5;
+    if(player.health<=0)gameOver();
+  }else{
+    player.x=nx;
+    player.y=ny;
+  }
+
+  player.x=clamp(player.x,15,WORLD-15);
+  player.y=clamp(player.y,15,WORLD-15);
+}
+
+// ============================================
+// COLLISIONS
+// ============================================
+
+function collides(x,y,r){
+  // World limits.
+  if(x<r||y<r||x>WORLD-r||y>WORLD-r)return true;
+
+  for(const b of buildings){
+    if(x+r>b.x&&x-r<b.x+b.w&&
+       y+r>b.y&&y-r<b.y+b.h)return true;
+  }
+
+  // Parked cars.
+  for(const c of parked){
+    if(c.occupied)continue;
+    if(Math.hypot(x-c.x,y-c.y)<25)return true;
+  }
+
+  for(const b of roadblocks){
+    if(Math.abs(x-b.x)<b.w/2+r&&Math.abs(y-b.y)<b.h/2+r)return true;
+  }
+
+  return false;
+}
+
+// ============================================
+// POLICE SYSTEM
+// ============================================
+
+function spawnPolice(){
+  if(police.length>=wanted*3+1)return;
+
+  let angle=rand(0,TAU);
+  let d=rand(330,520);
+  let x=clamp(player.x+Math.cos(angle)*d,60,WORLD-60);
+  let y=clamp(player.y+Math.sin(angle)*d,60,WORLD-60);
+
+  // Spawn on an accessible road.
+  x=Math.round(x/BLOCK)*BLOCK+rand(-35,35);
+  y=Math.round(y/BLOCK)*BLOCK+rand(-35,35);
+
+  x=clamp(x,40,WORLD-40);
+  y=clamp(y,40,WORLD-40);
+
+  police.push({
+    x,y,
+    angle:Math.atan2(player.y-y,player.x-x),
+    speed:0,
+    health:100,
+    hitCooldown:0
+  });
+}
+
+function updatePolice(dt){
+  if(wanted===0)return;
+
+  for(let i=police.length-1;i>=0;i--){
+    let p=police[i];
+
+    let dx=player.x-p.x;
+    let dy=player.y-p.y;
+    let d=Math.hypot(dx,dy);
+
+    if(d>1100){
+      police.splice(i,1);
+      continue;
+    }
+
+    let target=Math.atan2(dy,dx);
+    let diff=angleDiff(target,p.angle);
+
+    p.angle+=clamp(diff,-2.2*dt,2.2*dt);
+
+    let maxSpeed=145+wanted*32;
+    p.speed+=(maxSpeed-p.speed)*Math.min(1,dt*1.4);
+
+    let nx=p.x+Math.cos(p.angle)*p.speed*dt;
+    let ny=p.y+Math.sin(p.angle)*p.speed*dt;
+
+    if(collides(nx,ny,13)){
+      p.angle+=rand(-1.4,1.4);
+      p.speed*=.5;
+    }else{
+      p.x=nx;p.y=ny;
+    }
+
+    if(d<35){
+      if(p.hitCooldown<=0){
+        if(player.inCar){
+          player.health-=5+wanted*1.7;
+          screenShake=7;
+          say("POLICE RAMMING YOUR CAR!");
+        }else{
+          player.health-=18;
+          screenShake=7;
+        }
+        p.hitCooldown=1.1;
+      }
+    }
+    p.hitCooldown-=dt;
+
+    // Police cars make a close pursuit effect.
+    if(d<18&&player.inCar){
+      player.speed*=.97;
+    }
+  }
+
+  // Spawn additional police over time.
+  if(Math.random()<dt*(.16+wanted*.12)){
+    spawnPolice();
+  }
+
+  // Create roadblocks at higher wanted levels.
+  if(wanted>=4&&roadblocks.length<2&&Math.random()<dt*.035){
+    let a=Math.round(player.x/BLOCK)*BLOCK;
+    let b=Math.round(player.y/BLOCK)*BLOCK;
+    roadblocks.push({
+      x:clamp(a+rand(-45,45),70,WORLD-70),
+      y:clamp(b+rand(-45,45),70,WORLD-70),
+      w:75,h:19,life:25
+    });
+    say("POLICE ROADBLOCK AHEAD!");
+  }
+
+  for(let i=roadblocks.length-1;i>=0;i--){
+    roadblocks[i].life-=dt;
+    if(roadblocks[i].life<=0)roadblocks.splice(i,1);
+  }
+
+  if(player.health<=0)gameOver();
+}
+
+// ============================================
+// WANTED LEVEL
+// ============================================
+
+function updateWanted(dt){
+  if(!player.inCar||wanted===0)return;
+
+  let closest=Infinity;
+  for(const p of police){
+    closest=Math.min(closest,dist(player,p));
+  }
+
+  if(closest>360){
+    hiddenTime+=dt;
+  }else{
+    hiddenTime=0;
+  }
+
+  // Heat cools while out of police sight.
+  if(closest>500){
+    wantedHeat-=dt;
+  }else{
+    wantedHeat+=dt*.3;
+  }
+
+  if(wantedHeat<=0){
+    if(hiddenTime>7){
+      wanted=Math.max(0,wanted-1);
+      wantedHeat=20;
+      hiddenTime=0;
+      say(wanted===0?"YOU ESCAPED THE POLICE!":"WANTED LEVEL REDUCED!");
+      if(wanted===0)police=[];
+    }
+  }
+
+  if(wanted===0)return;
+
+  // The chase escalates with elapsed pursuit time.
+  if(wantedHeat>32){
+    wanted=Math.min(5,wanted+1);
+    wantedHeat=0;
+    say("WANTED LEVEL INCREASED!");
+  }
+}
+
+// ============================================
+// MONEY PICKUPS
+// ============================================
+
+function updateCash(){
+  for(const c of cashItems){
+    if(c.taken)continue;
+    if(dist(player,c)<32){
+      c.taken=true;
+      money+=100;
+      say("+ $100 CASH COLLECTED");
+      updateHUD();
+    }
+  }
+}
+
+// ============================================
+// PARTICLES
+// ============================================
+
+function addSmoke(x,y){
+  particles.push({
+    x,y,vx:rand(-20,20),vy:rand(-20,20),
+    life:rand(.3,.8),size:rand(3,8)
+  });
+}
+
+function updateParticles(dt){
+  for(let i=particles.length-1;i>=0;i--){
+    let p=particles[i];
+    p.x+=p.vx*dt;p.y+=p.vy*dt;
+    p.life-=dt;
+    if(p.life<=0)particles.splice(i,1);
+  }
+}
+
+// ============================================
+// DRAWING: CITY
+// ============================================
+
+function visible(x,y,w,h){
+  return x+w>camera.x-100&&x<camera.x+W+100&&
+         y+h>camera.y-100&&y<camera.y+H+100;
+}
+
+function drawCity(){
+  ctx.fillStyle="#48564a";
+  ctx.fillRect(camera.x,camera.y,W,H);
+
+  // Grass and neighborhood blocks.
+  for(let x=Math.floor(camera.x/BLOCK)*BLOCK;
+      x<camera.x+W+BLOCK;x+=BLOCK){
+    for(let y=Math.floor(camera.y/BLOCK)*BLOCK;
+        y<camera.y+H+BLOCK;y+=BLOCK){
+      ctx.fillStyle=(Math.floor(x/BLOCK+y/BLOCK)%2===0)?"#56604c":"#515c4a";
+      ctx.fillRect(x,y,BLOCK,BLOCK);
+    }
+  }
+
+  // Roads.
+  ctx.fillStyle="#343b3e";
+  for(let x=0;x<=WORLD;x+=BLOCK){
+    ctx.fillRect(x-ROAD/2,0,ROAD,WORLD);
+  }
+  for(let y=0;y<=WORLD;y+=BLOCK){
+    ctx.fillRect(0,y-ROAD/2,WORLD,ROAD);
+  }
+
+  // Road edges and lane markings.
+  ctx.strokeStyle="#b4b1a0";
+  ctx.lineWidth=2;
+  ctx.setLineDash([]);
+  for(let x=0;x<=WORLD;x+=BLOCK){
+    ctx.beginPath();ctx.moveTo(x-ROAD/2+4,0);ctx.lineTo(x-ROAD/2+4,WORLD);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x+ROAD/2-4,0);ctx.lineTo(x+ROAD/2-4,WORLD);ctx.stroke();
+  }
+  for(let y=0;y<=WORLD;y+=BLOCK){
+    ctx.beginPath();ctx.moveTo(0,y-ROAD/2+4);ctx.lineTo(WORLD,y-ROAD/2+4);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,y+ROAD/2-4);ctx.lineTo(WORLD,y+ROAD/2-4);ctx.stroke();
+  }
+
+  ctx.strokeStyle="#c4c0a0";
+  ctx.lineWidth=2;
+  ctx.setLineDash([19,19]);
+
+  for(let x=0;x<=WORLD;x+=BLOCK){
+    ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,WORLD);ctx.stroke();
+  }
+  for(let y=0;y<=WORLD;y+=BLOCK){
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(WORLD,y);ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // Buildings.
+  for(const b of buildings){
+    if(!visible(b.x,b.y,b.w,b.h))continue;
+
+    ctx.fillStyle="#0005";
+    ctx.fillRect(b.x+8,b.y+10,b.w,b.h);
+
+    ctx.fillStyle=b.color;
+    ctx.fillRect(b.x,b.y,b.w,b.h);
+
+    ctx.fillStyle=b.roof;
+    ctx.fillRect(b.x+5,b.y+5,b.w-10,b.h-10);
+
+    // Rooftop details.
+    ctx.fillStyle="#929994";
+    ctx.fillRect(b.x+b.w*.25,b.y+b.h*.25,b.w*.35,8);
+    ctx.fillStyle="#424c4b";
+    ctx.fillRect(b.x+b.w*.65,b.y+b.h*.55,13,18);
+
+    ctx.strokeStyle="#adb1a5";
+    ctx.lineWidth=2;
+    ctx.strokeRect(b.x+1,b.y+1,b.w-2,b.h-2);
+  }
+
+  // Parked vehicles.
+  for(const c of parked){
+    if(c.occupied||!visible(c.x-25,c.y-25,50,50))continue;
+    drawCar(c.x,c.y,c.angle,c.color,false);
+  }
+
+  // Roadblocks.
+  for(const b of roadblocks){
+    ctx.save();
+    ctx.translate(b.x,b.y);
+    ctx.fillStyle="#dfc34b";
+    ctx.fillRect(-b.w/2,-b.h/2,b.w,b.h);
+    ctx.fillStyle="#24292a";
+    for(let x=-30;x<35;x+=18){
+      ctx.fillRect(x,-b.h/2,8,b.h);
+    }
+    ctx.restore();
+  }
+
+  // Cash.
+  for(const c of cashItems){
+    if(c.taken||!visible(c.x-15,c.y-15,30,30))continue;
+    ctx.fillStyle="#45e58d";
+    ctx.beginPath();ctx.arc(c.x,c.y,8,0,TAU);ctx.fill();
+    ctx.fillStyle="#0a472b";
+    ctx.font="bold 10px Arial";
+    ctx.textAlign="center";
+    ctx.fillText("$",c.x,c.y+4);
+  }
+}
+
+// ============================================
+// DRAWING: CARS
+// ============================================
+
+function drawCar(x,y,a,color,isPolice){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(a);
+
+  // Shadow.
+  ctx.fillStyle="#0007";
+  ctx.fillRect(-12,-22,29,50);
+
+  // Body.
+  ctx.fillStyle=color;
+  ctx.fillRect(-14,-24,28,48);
+
+  // Hood and trunk.
+  ctx.fillStyle=isPolice?"#e5e9ec":"#ffffff25";
+  ctx.fillRect(-11,-21,22,9);
+  ctx.fillStyle="#151c20";
+  ctx.fillRect(-11,13,22,7);
+
+  // Windows.
+  ctx.fillStyle="#263d48";
+  ctx.fillRect(-10,-9,20,18);
+  ctx.fillStyle="#526a74";
+  ctx.fillRect(-9,-8,18,6);
+
+  // Tires.
+  ctx.fillStyle="#111";
+  ctx.fillRect(-16,-17,4,11);
+  ctx.fillRect(12,-17,4,11);
+  ctx.fillRect(-16,8,4,11);
+  ctx.fillRect(12,8,4,11);
+
+  // Lights.
+  ctx.fillStyle="#fff4b3";
+  ctx.fillRect(-11,-25,6,3);
+  ctx.fillRect(5,-25,6,3);
+  ctx.fillStyle="#ef5145";
+  ctx.fillRect(-11,22,6,3);
+  ctx.fillRect(5,22,6,3);
+
+  if(isPolice){
+    ctx.fillStyle="#e9e9e9";
+    ctx.fillRect(-12,-2,24,7);
+    ctx.fillStyle="#e83d43";
+    ctx.fillRect(-8,-3,8,5);
+    ctx.fillStyle="#438cf4";
+    ctx.fillRect(0,-3,8,5);
+  }
+
+  ctx.restore();
+}
+
+// ============================================
+// PLAYER DRAWING
+// ============================================
+
+function drawPlayer(){
+  if(player.inCar){
+    drawCar(player.x,player.y,player.angle,player.color,false);
+  }else{
+    ctx.save();
+    ctx.translate(player.x,player.y);
+    ctx.rotate(player.angle);
+    ctx.fillStyle="#0007";
+    ctx.beginPath();ctx.ellipse(2,4,9,12,0,0,TAU);ctx.fill();
+    ctx.fillStyle="#e7c6a2";
+    ctx.beginPath();ctx.arc(0,-5,6,0,TAU);ctx.fill();
+    ctx.fillStyle="#315c9a";
+    ctx.fillRect(-6,0,12,13);
+    ctx.fillStyle="#20262a";
+    ctx.fillRect(-5,10,4,6);
+    ctx.fillRect(2,10,4,6);
+    ctx.restore();
+  }
+}
+
+// ============================================
+// POLICE DRAWING
+// ============================================
+
+function drawPolice(){
+  for(const p of police){
+    drawCar(p.x,p.y,p.angle,"#e5e9ed",true);
+
+    // Flashing lights.
+    let pulse=Math.sin(elapsed*12)>0;
+    ctx.fillStyle=pulse?"#e84242":"#3c8df4";
+    ctx.beginPath();ctx.arc(p.x,p.y,3,0,TAU);ctx.fill();
+  }
+}
+
+// ============================================
+// CAMERA
+// ============================================
+
+function updateCamera(dt){
+  let targetX=player.x-W/2;
+  let targetY=player.y-H/2;
+
+  camera.x+=(targetX-camera.x)*Math.min(1,dt*5);
+  camera.y+=(targetY-camera.y)*Math.min(1,dt*5);
+
+  camera.x=clamp(camera.x,0,WORLD-W);
+  camera.y=clamp(camera.y,0,WORLD-H);
+}
+
+// ============================================
+// MINIMAP
+// ============================================
+
+function drawMinimap(){
+  const s=180;
+  const scale=s/WORLD;
+
+  mctx.fillStyle="#465448";
+  mctx.fillRect(0,0,s,s);
+
+  mctx.fillStyle="#343b3e";
+  for(let x=0;x<=WORLD;x+=BLOCK){
+    mctx.fillRect(x*scale-2,0,4,s);
+  }
+  for(let y=0;y<=WORLD;y+=BLOCK){
+    mctx.fillRect(0,y*scale-2,s,4);
+  }
+
+  mctx.fillStyle="#9d9b87";
+  for(const b of buildings){
+    mctx.fillRect(b.x*scale,b.y*scale,b.w*scale,b.h*scale);
+  }
+
+  for(const p of police){
+    mctx.fillStyle="#ff4646";
+    mctx.beginPath();
+    mctx.arc(p.x*scale,p.y*scale,3,0,TAU);
+    mctx.fill();
+  }
+
+  mctx.fillStyle="#4af4a0";
+  mctx.beginPath();
+  mctx.arc(player.x*scale,player.y*scale,4,0,TAU);
+  mctx.fill();
+
+  mctx.strokeStyle="#ffffff99";
+  mctx.strokeRect(camera.x*scale,camera.y*scale,
+    W*scale,H*scale);
+}
+
+// ============================================
+// HUD
+// ============================================
+
+function updateHUD(){
+  document.getElementById("money").textContent="$"+money;
+  document.getElementById("stars").textContent=
+    "★".repeat(wanted)+"☆".repeat(5-wanted);
+  document.getElementById("speed").textContent=
+    Math.round(Math.abs(player.speed)*.42)+" MPH";
+
+  document.getElementById("mission").textContent=
+    !player.inCar?"FIND A VEHICLE":
+    wanted===0?"EXPLORE THE CITY":
+    "ESCAPE THE POLICE";
+
+  document.getElementById("enterBtn").style.display=
+    player.inCar?"block":nearestCar()?"block":"none";
+
+  document.getElementById("enterBtn").textContent=
+    player.inCar?"EXIT VEHICLE":"STEAL VEHICLE";
+}
+
+// ============================================
+// GAME OVER
+// ============================================
+
+function gameOver(){
+  if(dead)return;
+  dead=true;
+  running=false;
+
+  document.getElementById("finalScore").textContent=
+    "Cash collected: $"+money;
+
+  document.getElementById("gameOver").style.display="flex";
+}
+
+// ============================================
+// PAUSE
+// ============================================
+
+function togglePause(){
+  if(!running||dead)return;
+  paused=!paused;
+  document.getElementById("pauseBtn").textContent=paused?"▶":"Ⅱ";
+  if(paused)say("GAME PAUSED");
+  else say("BACK TO THE STREETS");
+}
+document.getElementById("pauseBtn").onclick=togglePause;
+
+// ============================================
+// MAIN UPDATE
+// ============================================
+
+function update(dt){
+  if(!running||paused||dead)return;
+
+  elapsed+=dt;
+
+  if(messageTimer>0){
+    messageTimer-=dt;
+    if(messageTimer<=0)
+      document.getElementById("message").style.opacity=0;
+  }
+
+  updateVehicle(dt);
+  updatePolice(dt);
+  updateWanted(dt);
+  updateCash();
+  updateParticles(dt);
+  updateCamera(dt);
+
+  // Nearby parked vehicle indicator.
+  if(!player.inCar&&nearestCar()){
+    document.getElementById("enterBtn").style.display="block";
+  }else if(!player.inCar){
+    document.getElementById("enterBtn").style.display="none";
+  }
+
+  if(player.inCar&&Math.abs(player.speed)>160&&Math.random()<dt*5){
+    addSmoke(
+      player.x-Math.cos(player.angle)*20,
+      player.y-Math.sin(player.angle)*20
+    );
+  }
+
+  screenShake=Math.max(0,screenShake-dt*15);
+  updateHUD();
+}
+
+// ============================================
+// MAIN DRAW
+// ============================================
+
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+
+  ctx.fillStyle="#48564a";
+  ctx.fillRect(0,0,W,H);
+
+  ctx.save();
+  if(screenShake>0){
+    ctx.translate(rand(-screenShake,screenShake),
+                  rand(-screenShake,screenShake));
+  }
+
+  ctx.translate(-camera.x,-camera.y);
+
+  drawCity();
+
+  for(const p of particles){
+    ctx.fillStyle=`rgba(180,190,190,${Math.max(0,p.life)})`;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.size,0,TAU);
+    ctx.fill();
+  }
+
+  drawPolice();
+  drawPlayer();
+
+  ctx.restore();
+
+  drawMinimap();
+}
+
+// ============================================
+// GAME LOOP
+// ============================================
+
+function loop(t){
+  let dt=Math.min((t-last)/1000||0,.04);
+  last=t;
+
+  update(dt);
+  draw();
+
+  requestAnimationFrame(loop);
+}
+
+// Initialize.
+reset();
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
